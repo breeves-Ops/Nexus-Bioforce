@@ -107,6 +107,9 @@ export default function MenuDrawer({ onContactOpen }) {
             <Link className="nav-link nav-link--live" to="/houston-programs" onClick={() => t(false)}>
               Houston Programs
             </Link>
+            <Link className="nav-link nav-link--live" to="/houston-atlas" onClick={() => t(false)}>
+              Houston Atlas (3D)
+            </Link>
             <div className="nav-col-label nav-col-label--spaced">Live Data</div>
             <Link
               className="nav-link nav-link--live"

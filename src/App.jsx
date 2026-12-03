@@ -18,6 +18,7 @@ import { logger } from './utils/logger'
 
 const MethaneTrackerPage = lazy(() => import('./pages/MethaneTrackerPage.jsx'))
 const HoustonProgramsPage = lazy(() => import('./pages/HoustonProgramsPage.jsx'))
+const AtlasPage = lazy(() => import('./pages/AtlasPage.jsx'))
 
 const APP_TAG = 'App'
 
@@ -182,6 +183,14 @@ export default function App() {
               element={
                 <Suspense fallback={null}>
                   <HoustonProgramsPage onContactOpen={x} />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/houston-atlas"
+              element={
+                <Suspense fallback={null}>
+                  <AtlasPage />
                 </Suspense>
               }
             />

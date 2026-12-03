@@ -47,6 +47,10 @@
   border-color: var(--gold);
 }
 
+.hp-atlas-cta {
+  margin-top: 2rem;
+}
+
 /* Program cards */
 .hp-body {
   padding-top: 4rem;

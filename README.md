@@ -27,6 +27,7 @@ and `api/methane-plumes.js` runs as a serverless function.
 | `src/components/MenuDrawer.jsx`, `StickyLogo.jsx`, `Ticker.jsx` | Navigation, logo and the scrolling ticker |
 | `src/pages/MethaneTrackerPage.jsx`, `src/components/MethaneSpotlight.jsx`, `src/components/methane/` | Methane tracker page, homepage spotlight, map and stat cards |
 | `src/pages/HoustonProgramsPage.jsx`, `HoustonPrograms.css`, `src/data/houstonPrograms.js` | Houston Programs page (`/houston-programs`): one card per program site, with the flagship Facility Zero — Nexus Bioforce Resource Refinery first. Edit the wording in `houstonPrograms.js` |
+| `src/pages/AtlasPage.jsx`, `AtlasPage.css`, `public/atlas/` | Houston Circular City 3D Atlas (`/houston-atlas`): the page frames `public/atlas/index.html`. Site facts, flows and the Brain walkthroughs live in `public/atlas/atlas-data.json`; the 3D library is in `public/atlas/vendor/` |
 | `src/data/houstonLandfills.js` | Houston-area landfill sites shown on the map |
 | `api/methane-plumes.js` | Serverless function: pulls CH₄ plume detections for Greater Houston from Carbon Mapper's public catalog (no API key) |
 | `src/components/particles/` | WebGL particle background |

@@ -49,6 +49,11 @@ export default function HoustonProgramsPage({ onContactOpen }) {
               <li key={loop}>{loop}</li>
             ))}
           </ul>
+          <div className="hp-atlas-cta">
+            <Link to="/houston-atlas" className="cta-primary">
+              Explore the network in 3D
+            </Link>
+          </div>
           <Link to="/" className="hp-back-link">
             ← Back to Nexus Bioforce
           </Link>

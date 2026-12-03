@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Houston Circular City Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE work: a night operations atlas for partners and officials, dense and exact
+   IDEA the grid-siting map Brandon shared, rebuilt for Houston's circular economy
+   PICTURE full-bleed 3D night map: lit site columns, moving flow arcs, glowing waste sheds
+   COLOUR one night palette in both themes: deep navy ground, Nexus gold lead, loop colours for flows
+   TYPE Space Grotesk for titles and readouts, JetBrains Mono for map tags and figures
+   LAYOUT laptop: dossier panel left, map right, Brain card top-centre; phone: title, map, panel stacked */
+:root{color-scheme:dark;--bg:#040c0a;--bg2:#07110f;--ink:#e9eef7;--mute:#93a0b8;--line:#16302b;--gold:#e3b93f;--h2:#00e5c8}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:350px minmax(0,1fr);height:100%}
+#mhead{display:none}
+#panel{background:var(--bg2);border-right:1px solid var(--line);overflow-y:auto;padding:20px 18px 16px;display:flex;flex-direction:column;gap:14px}
+.org{color:var(--mute);font-size:13px;margin:0}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:2px 0 0;text-wrap:balance}
+.asof{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--mute);font-size:13px}
+.asof b{color:var(--ink);font-size:15px}
+.lede{margin:0;color:#c3cbdb;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:transparent;border:1px solid #1f3b36;border-radius:8px;min-height:40px;padding:0 13px;cursor:pointer;font-size:14px}
+.btn:hover{border-color:#2f5a52}
+.btn.on{background:rgba(227,185,63,.14);border-color:var(--gold);color:#ffe7a3}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0a1715;border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{background:none;border:0;border-radius:7px;min-height:38px;cursor:pointer;color:var(--mute);font-size:14px}
+.tabs button[aria-selected=true]{background:#13302b;color:var(--ink)}
+</style>
+<div id="app">
+<header id="mhead"><b>Houston Circular City</b><span>Nexus Atlas, Dec 2026</span></header>
+<aside id="panel" aria-label="Atlas controls">
+  <div class="ptitle">
+    <p class="org">Nexus Bioforce Resource Institute</p>
+    <h1>Houston Circular City</h1>
+  </div>
+  <div class="asof"><span>Pre-FEED planning network</span><b>Dec 2026</b></div>
+  <p class="lede" id="lede">Every site, flow and loop around Facility Zero, in 3D. Drag to move, pinch or scroll to zoom, two fingers or right-drag to tilt.</p>
+  <div class="row">
+    <button class="btn" id="tour" type="button">▶ Play tour</button>
+    <button class="btn" id="allLoops" type="button">All loops</button>
+    <button class="btn" id="resetView" type="button">Reset view</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-loops" aria-selected="true" type="button">Loops</button>
+    <button role="tab" id="tab-layers" aria-selected="false" type="button">Layers</button>
+    <button role="tab" id="tab-sites" aria-selected="false" type="button">Sites</button>
+  </div>
+<style>
+#loops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.lp{background:none;border:1px solid transparent;border-radius:10px;padding:8px;text-align:left;cursor:pointer}
+.lp:hover{border-color:#1f3b36}
+.lp.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.lp.off{opacity:.38}
+.lh{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-weight:500}
+.lh i{font-style:normal;color:var(--c);font-family:"JetBrains Mono",monospace;font-size:13px}
+.lk{display:block;color:var(--mute);font-size:13px;line-height:1.3;margin:2px 0 6px}
+.sq{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.sq span{aspect-ratio:1;border-radius:2px;background:#10221f}
+.sq span.y{background:var(--c)}
+.sq span.sel{outline:2px solid #fff;outline-offset:1px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 0}
+.scale{height:8px;border-radius:4px;background:linear-gradient(90deg,#f2a541,#ff5c7a,#4f9dff,#3dd6f5,#7bd88f,#b28cff);margin-top:8px}
+#layers label{display:grid;grid-template-columns:22px 14px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:40px;font-size:14px;cursor:pointer;border-bottom:1px solid #10201d}
+#layers input{width:18px;height:18px;accent-color:var(--gold);margin:0}
+.chip{width:12px;height:12px;border-radius:3px;background:var(--c)}
+#layers small{color:var(--mute);font-family:"JetBrains Mono",monospace;font-size:13px}
+#q{width:100%;font:16px "Space Grotesk",sans-serif;background:#0a1715;color:var(--ink);border:1px solid #1f3b36;border-radius:8px;padding:9px 11px}
+#list{display:flex;flex-direction:column;margin-top:8px}
+#list h3{font-size:13px;color:var(--mute);font-weight:500;margin:12px 0 4px}
+#list button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:9px;align-items:center;background:none;border:0;border-bottom:1px solid #10201d;text-align:left;min-height:42px;cursor:pointer;font-size:14px;padding:0 2px}
+#list button:hover{background:#0d1d1a}
+#list small{color:var(--mute);font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap}
+.readout{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.readout span{display:block;color:var(--mute);font-size:13px}
+.readout b{font-size:22px;line-height:1.1;font-weight:700}
+.readout em{font-style:normal;font-family:"JetBrains Mono",monospace;color:var(--gold);font-size:20px;font-weight:600;white-space:nowrap}
+.src{color:#6f7c96;font-size:13px;margin:0}
+</style>
+  <section id="pane-loops" role="tabpanel" aria-labelledby="tab-loops">
+    <div id="loops"></div>
+    <p class="hint">Each square is one site, lit where it takes part in that loop. Tap a loop to filter the map, or a square to open its site.</p>
+    <div class="scale" aria-hidden="true"></div>
+  </section>
+  <section id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" hidden><div id="layers"></div></section>
+  <section id="pane-sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
+    <label for="q" class="hint" style="display:block;margin:0 0 6px">Find a site</label>
+    <input id="q" type="search" placeholder="Name, program or address" autocomplete="off">
+    <div id="list"></div>
+  </section>
+  <div class="readout" id="readout"><div><span>Selected</span><b id="roName">Facility Zero</b></div><em id="roVal">2,000 t/d</em></div>
+  <p class="src">Sources: US Census geocoder, City of Houston SWMD long-range plan, H-GAC, TCEQ, Natural Earth, Nexus Technical White Paper (Aug. 2026), H.E.R.O.E.S. Nexus (Oct. 2026). Amazon, Department of War and venue references are intended or in-discussion engagements; no endorsement implied.</p>
+</aside>
+<style>
+#stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 60% 40%,#0b1f22 0%,#040c0a 70%);touch-action:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font:500 12px/1 "JetBrains Mono",monospace;display:flex;align-items:center;gap:0;transform-origin:0 0;will-change:transform;pointer-events:auto;cursor:pointer}
+.lb .tg{background:var(--c);color:#08101f;padding:4px 6px;border-radius:4px 0 0 4px;font-weight:600}
+.lb .tx{background:rgba(4,12,10,.85);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-left:0;padding:3px 6px;border-radius:0 4px 4px 0;color:#e9eef7}
+.lb.pl{pointer-events:none;font:500 13px "Space Grotesk",sans-serif;color:#7d8aa6;letter-spacing:.01em}
+.lb.pl.p1{font-size:16px;color:#aab4c9;font-weight:700}
+.lb.sh{pointer-events:none;font:500 13px "Space Grotesk",sans-serif;color:var(--c);opacity:.8}
+.lb.hl .tx{border-color:#fff;background:rgba(6,18,16,.95)}
+.lb.dim{opacity:.25}
+#stamp{position:absolute;top:16px;right:18px;text-align:right;pointer-events:none}
+#stamp{text-shadow:0 1px 12px #040c0a,0 0 4px #040c0a}
+#stamp b{display:block;font-size:44px;line-height:1;letter-spacing:-.02em}
+#stamp span{display:block;color:#b8c2d6;font-size:13px;font-family:"JetBrains Mono",monospace;margin-top:6px}
+#zoom{position:absolute;right:14px;bottom:44px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#zoom button{width:44px;height:44px;border-radius:8px;border:1px solid #1f3b36;background:rgba(6,18,16,.88);cursor:pointer;font-size:18px}
+#zoom button.fit{font-size:13px}
+#flag{position:absolute;right:14px;bottom:12px;color:#7d8aa6;font:500 13px "JetBrains Mono",monospace;pointer-events:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;padding:24px;text-align:center}
+</style>
+<section id="stage" aria-label="3D map of the Houston Circular City network">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="stamp"><b>Dec 2026</b><span>47 sites · 11 flows · 6 loops</span><span>Pre-FEED planning network</span></div>
+<style>
+#brain{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 28px));background:rgba(5,14,13,.92);border:1px solid #1d5a52;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.bh{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 10px 10px 12px}
+#bplay{width:44px;height:44px;border-radius:50%;border:0;background:var(--h2);color:#02201c;font-size:16px;cursor:pointer}
+.bl{color:var(--h2);font-size:13px;font-weight:500}
+#bq{font-weight:500;font-size:15px;line-height:1.25}
+#bt{color:var(--mute);font-size:13px;line-height:1.3}
+.bnav{display:flex;gap:4px}
+.bnav button,.bs button{width:40px;height:40px;border-radius:8px;border:1px solid #1f3b36;background:transparent;cursor:pointer}
+#bsteps{border-top:1px solid #17403a;padding:12px 14px 12px}
+.bbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bbig b{font:700 clamp(26px,5vw,34px)/1 "Space Grotesk",sans-serif;color:var(--h2);white-space:nowrap}
+.bbig span{color:#b8c2d6;font-size:14px}
+.bbar{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--h2),#3dd6f5);margin:10px 0}
+#btext{margin:0;font-size:15px;color:#d7deeb}
+.bs{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.dots{display:flex;gap:6px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#1f3b36}
+.dots i.on{background:var(--h2)}
+</style>
+  <div id="brain">
+    <div class="bh">
+      <button id="bplay" type="button" aria-label="Walk through this scenario">▶</button>
+      <div><div class="bl">Brain</div><div id="bq">What does 15 t/d of Phase One hydrogen cover?</div><div id="bt"></div></div>
+      <div class="bnav"><button id="bprev" type="button" aria-label="Previous scenario">‹</button><button id="bnext" type="button" aria-label="Next scenario">›</button></div>
+    </div>
+    <div id="bsteps" hidden>
+      <div class="bbig"><b id="bbig"></b><span id="bsub"></span></div>
+      <div class="bbar"></div>
+      <p id="btext"></p>
+      <div class="bs"><div class="dots" id="bdots"></div><div class="row"><button id="sprev" type="button" aria-label="Previous step">‹</button><button id="snext" type="button" aria-label="Next step">›</button><button id="sclose" type="button" aria-label="Close walkthrough">×</button></div></div>
+    </div>
+  </div>
+<style>
+#card{position:absolute;z-index:3;right:14px;top:118px;width:min(350px,calc(100% - 28px));max-height:calc(100% - 180px);overflow-y:auto;background:rgba(5,14,13,.95);border:1px solid #1f3b36;border-radius:12px;padding:14px 16px 12px}
+#card .x{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.ey{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;margin-right:36px}
+#card h2{font-size:19px;line-height:1.2;margin:6px 36px 6px 0;text-wrap:balance}
+.cbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cbig b{font:700 30px/1 "Space Grotesk",sans-serif;color:var(--c);white-space:nowrap}
+.cbig span{color:#b8c2d6;font-size:14px}
+.cbar{height:3px;border-radius:2px;background:var(--c);margin:10px 0}
+#card p{margin:0 0 8px;font-size:14px;color:#d7deeb}
+.fz{font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
+.acc{display:inline-block;font-size:13px;border:1px solid #24433d;border-radius:5px;padding:1px 7px;margin-top:8px;color:#b8c2d6}
+#card details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+#card summary{cursor:pointer;color:var(--ink);font-size:14px;min-height:32px;display:flex;align-items:center}
+#card dl{margin:6px 0 0;display:grid;gap:8px}
+#card dt{color:var(--mute);font-size:13px}
+#card dd{margin:0;font-size:14px;color:#d7deeb}
+@media (max-width:1280px){#stamp{display:none}#card{top:100px}}
+@media (max-width:899px){
+  #app{display:flex;flex-direction:column;height:auto;min-height:100%}
+  #mhead{display:flex;order:0;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+  #mhead b{font-size:19px;letter-spacing:-.01em}
+  #mhead span{color:var(--mute);font-size:13px}
+  #stage{order:1;height:clamp(440px,70svh,760px);flex:none}
+  #panel{order:2;border-right:0;border-top:1px solid var(--line);overflow:visible;padding:18px max(16px,env(safe-area-inset-left,0px)) 24px}
+  #brain{top:10px;width:calc(100% - 20px)}
+  .bh{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:8px}
+  #bplay{width:40px;height:40px}
+  #bt{display:none}
+  #card{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:56%}
+  #zoom{bottom:40px;right:10px}
+  #zoom .fit{display:none}
+  .ptitle{display:none}
+  .asof b{display:none}
+  #btext{font-size:14px}
+  .bbig b{font-size:26px}
+  #flag{left:12px;right:auto}
+  h1{font-size:30px}
+}
+</style>
+  <div id="card" hidden></div>
+  <div id="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button class="fit" id="zfit" type="button" aria-label="Show whole network">Fit</button></div>
+  <div id="flag">Flows illustrative ≠ contracted</div>
+  <div id="msg">Loading the atlas…</div>
+</section>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LC = {Facility_Zero:'#e3b93f',Amazon_Sites:'#ff8a3d',City_Solid_Waste:'#7fa6cf',Federal_Port_Workforce:'#ff5c7a',Resilience_Hubs:'#4fd6b6',Program_Venue_Nodes:'#b28cff'};
+const LN = {Facility_Zero:'Facility Zero',Amazon_Sites:'Amazon sites',City_Solid_Waste:'City solid-waste system',Federal_Port_Workforce:'Federal, port and workforce',Resilience_Hubs:'Resilience hubs',Program_Venue_Nodes:'Program and venue nodes'};
+const FC = {Hydrogen:'#3dd6f5',Materials:'#f2a541','Energy & federal materials':'#ff5c7a',Workforce:'#b28cff'};
+const FL = {Hydrogen:['Hydrogen'],Materials:['Materials'],'Energy & federal materials':['Energy','Materials'],Workforce:['Workforce']};
+const LOOPS = [['Materials','#f2a541','2,000 t/d design intake'],['Energy','#ff5c7a','~13 MWe at Facility Zero'],['Water','#4f9dff','10.9M gal/yr roof harvest'],
+               ['Hydrogen','#3dd6f5','15 t/d in Phase One'],['Food','#7bd88f','Sunnyside, Rosharon, NRG Park'],['Workforce','#b28cff','Rosharon to 1301 Franklin']];
+const SHC = {'SHED-NE':'#e3b93f','SHED-NW':'#5a8fd1','SHED-SW':'#8fae5a','SHED-SE':'#d07a3e'};
+const SHORT = {'FED-ELLINGTON':['NTS','Ellington JRB'],'FED-PORT-BARBOURS':['H₂','Port Houston'],'FED-ROSHARON':['TDCJ','Rosharon'],'NODE-CASCO':['Pilot','Casco Landfill'],
+  'NODE-RICE':['R&D','Rice'],'NODE-DAIKIN':['Venue','Daikin Park'],'NODE-TOYOTA':['Venue','Toyota Center'],'NODE-GRB':['Venue','GRB'],'CITY-MRF-FCC':['MRF','FCC']};
+const lon0 = -95.38, lat0 = 29.76, KX = 111.32 * Math.cos(lat0 * Math.PI / 180), KY = 110.574, VE = 4;
+let sites = [], flows = [], sheds = [], scen = [], base = {}, byId = {};
+const msg = $('#msg');
+
+const fmt = n => Number(n).toLocaleString('en-US');
+const nameShort = s => s.name.split(' — ')[0];
+function tagOf(s) {
+  if (SHORT[s.site_id]) return SHORT[s.site_id];
+  if (s.site_id === 'FZ-01') return ['2,000 t/d', 'Facility Zero'];
+  if (s.site_type === 'Fulfillment center') return [s.site_id.split('-').pop(), `${fmt(s.h2_low_kgd)}–${fmt(s.h2_high_kgd)} kg/d`];
+  if (s.site_type === 'Delivery station') { const m = s.name.match(/\(([^)]+)\)/); return ['DS', m ? m[1] : s.name.replace('Amazon ', '').split(' ')[0]]; }
+  if (s.site_type === 'City transfer station') return [`${fmt(s.tpd_2017)} t/d`, s.name.split(' ')[0] + ' transfer'];
+  if (s.site_type === 'Type I landfill') return [`${s.remaining_life_yrs} yr`, s.name.replace(' Landfill', '')];
+  if (s.site_type === 'City recycling drop-off center') return ['RC', s.name.replace(' Recycling Center', '')];
+  if (s.layer === 'Resilience_Hubs') return [s.site_type.startsWith('Anchor') ? 'Anchor' : 'Hub', nameShort(s).replace(' (1301 Franklin)', '').replace(' (NRG Park)', '')];
+  return ['', nameShort(s)];
+}
+function bigOf(s) {
+  if (s.site_id === 'FZ-01') return ['2,000 t/d', 'MSW design intake'];
+  if (s.h2_low_kgd && s.layer === 'Amazon_Sites') return [`${fmt(s.h2_low_kgd)}–${fmt(s.h2_high_kgd)}`, 'kg H₂/d modelled demand'];
+  if (s.tpd_2017) return [`${fmt(s.tpd_2017)} t/d`, `handled in 2017, ${fmt(s.tpd_permitted)} permitted`];
+  if (s.annual_tons && s.site_id !== 'FZ-01') return [`${fmt(s.annual_tons)} t/yr`, 'single-stream capacity'];
+  if (s.remaining_life_yrs) return [`${s.remaining_life_yrs} yrs`, 'capacity left, as reported in 2017'];
+  if (s.layer === 'Resilience_Hubs') return ['48 h+', s.site_type.startsWith('Anchor') ? 'islanded, with a 20–100 kg H₂/d reserve' : 'islanded operation'];
+  return [`${s.dist_fz_mi} mi`, `${s.bearing_fz} of Facility Zero`];
+}
+
+/* ---------- load ---------- */
+async function load() {
+  const r = await fetch('atlas-data.json');
+  if (!r.ok) throw new Error('data ' + r.status);
+  const rd = r.body.getReader(); let got = 0; const parts = [];
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; msg.textContent = `Loading the atlas… ${Math.round(got / 1024)} KB`; }
+  const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  for (const rec of JSON.parse(txt)) {
+    if (rec.k === 'site') sites.push(rec); else if (rec.k === 'flow') flows.push(rec); else if (rec.k === 'shed') sheds.push(rec);
+    else if (rec.k === 'scen') scen.push(rec); else if (rec.k === 'base') base[rec.layer] = rec.data;
+  }
+  sites.forEach(s => { byId[s.site_id] = s; s.loopset = (s.loops || '').split(';').map(x => x.trim()).filter(Boolean); });
+}
+
+/* ---------- panel ---------- */
+const state = {loop: null, sel: 'FZ-01', layers: Object.fromEntries(Object.keys(LC).map(k => [k, true])), flows: true, sheds: true, places: true};
+function renderLoops() {
+  $('#loops').innerHTML = LOOPS.map(([n, c, k]) => {
+    const cnt = sites.filter(s => s.loopset.includes(n)).length;
+    const cls = state.loop === n ? 'on' : (state.loop ? 'off' : '');
+    return `<button type="button" class="lp ${cls}" data-loop="${n}" style="--c:${c}" aria-pressed="${state.loop === n}"><span class="lh">${n}<i>${cnt}</i></span><span class="lk">${esc(k)}</span>` +
+      `<span class="sq">${sites.map(s => `<span data-id="${esc(s.site_id)}" class="${s.loopset.includes(n) ? 'y' : ''}${s.site_id === state.sel ? ' sel' : ''}" title="${esc(s.name)}"></span>`).join('')}</span></button>`;
+  }).join('');
+}
+function renderLayers() {
+  const rows = Object.keys(LC).map(k => [k, LN[k], LC[k], sites.filter(s => s.layer === k).length, state.layers[k]]);
+  rows.push(['flows', 'Circular flows (3D arcs)', '#3dd6f5', flows.length, state.flows], ['sheds', 'Waste sheds', '#5a8fd1', sheds.length, state.sheds], ['places', 'Place names', '#7d8aa6', '', state.places]);
+  $('#layers').innerHTML = rows.map(([k, n, c, cnt, on]) => `<label><input type="checkbox" data-k="${k}" ${on ? 'checked' : ''}><span class="chip" style="--c:${c}"></span><span>${esc(n)}</span><small>${cnt}</small></label>`).join('');
+}
+function renderList() {
+  const q = $('#q').value.trim().toLowerCase();
+  const hit = s => !q || [s.name, s.program, s.address, s.site_type].join(' ').toLowerCase().includes(q);
+  $('#list').innerHTML = Object.keys(LC).map(k => {
+    const xs = sites.filter(s => s.layer === k && hit(s)); if (!xs.length) return '';
+    return `<h3>${esc(LN[k])}</h3>` + xs.map(s => `<button type="button" data-id="${esc(s.site_id)}"><span class="chip" style="--c:${LC[k]}"></span><span>${esc(nameShort(s))}</span><small>${esc(s.dist_fz_mi)} mi</small></button>`).join('');
+  }).join('') || '<p class="hint">No site matches that search.</p>';
+}
+function tab(id) {
+  for (const t of ['loops', 'layers', 'sites']) { $('#tab-' + t).setAttribute('aria-selected', t === id); $('#pane-' + t).hidden = t !== id; }
+}
+
+/* ---------- card ---------- */
+const card = $('#card');
+function showCard(s) {
+  const [b, sub] = bigOf(s), c = LC[s.layer];
+  const rows = [['Key figures', s.key_metrics], ['Technology', s.technology], ['Partners', s.partners], ['Financials', s.financials], ['Site context', s.site_context],
+    ['Interfaces', s.interfaces], ['Hydrogen run', s.h2_run], ['Program', s.program], ['Loops', s.loops], ['Status', s.status], ['Address', s.address], ['Source', s.source]].filter(r => r[1]);
+  card.style.setProperty('--c', c);
+  card.innerHTML = `<button class="x" type="button" aria-label="Close details">×</button><div class="ey"><span class="chip" style="--c:${c}"></span>${esc(LN[s.layer])}${s.county ? ', ' + esc(s.county) + ' County' : ''}</div>` +
+    `<h2>${esc(s.name)}</h2><div class="cbig"><b>${esc(b)}</b><span>${esc(sub)}</span></div><div class="cbar"></div><p>${esc(s.role)}</p>` +
+    (s.site_id !== 'FZ-01' ? `<div class="fz">${esc(s.dist_fz_mi)} mi ${esc(s.bearing_fz)} of Facility Zero</div>` : '') +
+    `<span class="acc">${esc(s.location_accuracy)}</span><details${innerWidth > 899 ? ' open' : ''}><summary>Details</summary><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
+  card.hidden = false; requestAnimationFrame(retarget);
+  card.querySelector('.x').addEventListener('click', () => { card.hidden = true; select(null); retarget(); });
+  $('#roName').textContent = nameShort(s); $('#roVal').textContent = b;
+}
+
+/* ---------- 3D ---------- */
+if (!window.THREE) { msg.textContent = 'The 3D view could not load its graphics library. Check your connection and reload.'; }
+const T = window.THREE;
+const P = (lon, lat, h = 0) => new T.Vector3((lon - lon0) * KX, h, -(lat - lat0) * KY);
+let renderer, scene, camera, controls, ray, W = 1, H = 1;
+const G = {}; const siteObj = {}; const flowObj = []; const labels = []; const hits = [];
+function tex(inner, outer, soft = .55) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(soft, outer); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
+}
+function shapeOf(rings) {
+  const toV = r => r.map(([lo, la]) => new T.Vector2((lo - lon0) * KX, (la - lat0) * KY));
+  const sh = new T.Shape(toV(rings[0])); rings.slice(1).forEach(h => sh.holes.push(new T.Path(toV(h)))); return sh;
+}
+function flat(geom, y, mat) { const m = new T.Mesh(geom, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; return m; }
+function line(coords, y, mat, loop) {
+  const g = new T.BufferGeometry().setFromPoints(coords.map(([lo, la]) => P(lo, la, y)));
+  const l = loop ? new T.LineLoop(g, mat) : new T.Line(g, mat); if (mat.isLineDashedMaterial) l.computeLineDistances(); return l;
+}
+function addLabel(pos, html, cls, pri, c, id) {
+  const el = document.createElement('div'); el.className = 'lb ' + cls; el.innerHTML = html; if (c) el.style.setProperty('--c', c);
+  if (id) { el.dataset.id = id; el.addEventListener('click', () => { select(id); }); }
+  $('#labels').appendChild(el); const o = {el, pos, pri, id, w: 0, h: 0}; labels.push(o); return o;
+}
+
+function build() {
+  const cv = $('#gl');
+  renderer = new T.WebGLRenderer({canvas: cv, antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  scene = new T.Scene(); scene.fog = new T.Fog(0x040c0a, 150, 330);
+  camera = new T.PerspectiveCamera(38, 1, .1, 2000);
+  controls = new T.MapControls(camera, cv); controls.enableDamping = !RM; controls.dampingFactor = .09;
+  controls.maxPolarAngle = 1.32; controls.minDistance = 3; controls.maxDistance = 300; controls.screenSpacePanning = false;
+  ray = new T.Raycaster();
+  for (const k of ['base', 'sheds', 'flows', 'places', ...Object.keys(LC)]) { G[k] = new T.Group(); scene.add(G[k]); }
+
+  // ground: water plane, land, urban glow, lakes
+  G.base.add(flat(new T.PlaneGeometry(900, 900), -.02, new T.MeshBasicMaterial({color: 0x061a24})));
+  const landM = new T.MeshBasicMaterial({color: 0x0a1413});
+  (base.land || []).forEach(r => G.base.add(flat(new T.ShapeGeometry(shapeOf(r)), 0, landM)));
+  const urbM = new T.MeshBasicMaterial({color: 0x10221f, transparent: true, opacity: .85});
+  (base.urban || []).forEach(r => G.base.add(flat(new T.ShapeGeometry(shapeOf(r)), .01, urbM)));
+  const lakeM = new T.MeshBasicMaterial({color: 0x082733});
+  Object.values(base.lakes || {}).forEach(r => G.base.add(flat(new T.ShapeGeometry(shapeOf([r])), .02, lakeM)));
+  const ctyM = new T.LineDashedMaterial({color: 0x1e3a35, dashSize: .8, gapSize: .6});
+  (base.counties || []).forEach(c => c.r.forEach(r => G.base.add(line(r[0], .03, ctyM, true))));
+  const wM = new T.LineBasicMaterial({color: 0x1f6d99, transparent: true, opacity: .9});
+  (base.rivers || []).forEach(l => G.base.add(line(l, .04, wM)));
+  Object.entries(base.bayous || {}).forEach(([n, l]) => G.base.add(line(l, .04, n.includes('Ship') ? new T.LineBasicMaterial({color: 0x2f8fc4}) : wM)));
+  const rMaj = new T.LineBasicMaterial({color: 0x5a49a8, transparent: true, opacity: .75}), rSec = new T.LineBasicMaterial({color: 0x342c66, transparent: true, opacity: .75});
+  (base.roads || []).forEach(r => r.c.forEach(l => G.base.add(line(l, .05, /Major|Beltway/.test(r.t) ? rMaj : rSec))));
+  const railM = new T.LineDashedMaterial({color: 0x3c4a6a, dashSize: .35, gapSize: .35});
+  (base.rail || []).forEach(l => G.base.add(line(l, .05, railM)));
+  (base.places || []).forEach(([n, lo, la, rk]) => addLabel(P(lo, la, .2), esc(n), 'pl p' + rk, rk === 1 ? 14 : 12 - rk, null, null).grp = 'places');
+
+  // sheds
+  const glowT = tex('rgba(255,255,255,.55)', 'rgba(255,255,255,.12)', .7);
+  sheds.forEach(sh => {
+    const c = new T.Color(SHC[sh.shed_id] || '#5a8fd1'), r = sh.radius_km, ctr = P(sh.lon, sh.lat);
+    const disc = flat(new T.CircleGeometry(r, 96), .06, new T.MeshBasicMaterial({color: c, map: glowT, transparent: true, opacity: .16, depthWrite: false}));
+    disc.position.x = ctr.x; disc.position.z = ctr.z; G.sheds.add(disc);
+    const ring = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2; ring.push(new T.Vector3(ctr.x + r * Math.cos(a), .08, ctr.z + r * Math.sin(a))); }
+    const rl = new T.Line(new T.BufferGeometry().setFromPoints(ring), new T.LineDashedMaterial({color: c, dashSize: 1.2, gapSize: .9, transparent: true, opacity: .7})); rl.computeLineDistances(); G.sheds.add(rl);
+    addLabel(new T.Vector3(ctr.x, .3, ctr.z - r * .93), esc(sh.name.replace(' (hub shed)', '')), 'sh', 9, SHC[sh.shed_id]).grp = 'sheds';
+  });
+
+  // sites
+  const haloT = tex('rgba(255,255,255,1)', 'rgba(255,255,255,.18)', .35);
+  sites.forEach(s => {
+    const c = new T.Color(LC[s.layer]), p = P(s.lon, s.lat), h = (s.height_m || 300) / 1000 * VE;
+    const anchor = s.layer === 'Resilience_Hubs' && s.site_type.startsWith('Anchor');
+    const r = s.site_id === 'FZ-01' ? 1.0 : s.site_type === 'Fulfillment center' ? .5 : s.layer === 'Federal_Port_Workforce' ? .55 : anchor ? .55 : .38;
+    const approx = /Approximate|Indicative/.test(s.location_accuracy);
+    const grp = new T.Group(); grp.position.copy(p); const mats = [];
+    const mk = (geo, mat, y, base) => { const m = new T.Mesh(geo, mat); m.position.y = y; grp.add(m); mats.push([mat, base]); return m; };
+    mk(new T.CylinderGeometry(r * .82, r, h, 24), new T.MeshBasicMaterial({color: c, transparent: true, opacity: approx ? .55 : .92}), h / 2, approx ? .55 : .92);
+    mk(new T.CylinderGeometry(r * 1.9, r * 2.2, h, 24, 1, true), new T.MeshBasicMaterial({color: c, transparent: true, opacity: .1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide}), h / 2, .1);
+    const cap = mk(new T.CircleGeometry(r * .82, 24), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .85}), h + .01, .85); cap.rotation.x = -Math.PI / 2;
+    const halo = mk(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({color: c, map: haloT, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false}), .1, .55);
+    halo.rotation.x = -Math.PI / 2; const hs = s.layer === 'Resilience_Hubs' ? (anchor ? 7 : 4.6) : s.site_id === 'FZ-01' ? 12 : r * 9; halo.scale.set(hs, hs, 1);
+    const hit = new T.Mesh(new T.CylinderGeometry(Math.max(r * 2.4, 1.4), Math.max(r * 2.4, 1.4), h + 1, 8), new T.MeshBasicMaterial({visible: false}));
+    hit.position.y = h / 2; hit.userData.id = s.site_id; grp.add(hit); hits.push(hit);
+    G[s.layer].add(grp);
+    const [tg, tx] = tagOf(s);
+    const pri = s.site_id === 'FZ-01' ? 100 : anchor ? 80 : s.layer === 'Federal_Port_Workforce' ? 72 : s.layer === 'Program_Venue_Nodes' ? 60 : s.site_type === 'Fulfillment center' ? 55 : s.site_type === 'City transfer station' ? 50 : s.layer === 'Resilience_Hubs' ? 34 : 28;
+    const lab = addLabel(new T.Vector3(p.x, h + .4, p.z), (tg ? `<span class="tg">${esc(tg)}</span>` : '') + `<span class="tx">${esc(tx)}</span>`, s.site_id === 'FZ-01' ? 'fz' : '', pri, LC[s.layer], s.site_id);
+    lab.grp = s.layer;
+    siteObj[s.site_id] = {grp, mats, halo, hs, anchor, lab};
+  });
+
+  // flows: tubes through the stored 3D arc vertices, with travelling particles
+  const dotT = tex('rgba(255,255,255,1)', 'rgba(255,255,255,.35)', .3);
+  flows.forEach(f => {
+    const c = new T.Color(FC[f.loop] || '#3dd6f5');
+    f.parts.forEach(part => {
+      const pts = part.map(([lo, la, z]) => P(lo, la, z / 1000 * VE + .05));
+      const curve = new T.CatmullRomCurve3(pts, false, 'centripetal');
+      const mats = [];
+      const mkT = (rad, op, add) => { const mat = new T.MeshBasicMaterial({color: c, transparent: true, opacity: op, depthWrite: !add, blending: add ? T.AdditiveBlending : T.NormalBlending});
+        const m = new T.Mesh(new T.TubeGeometry(curve, Math.max(40, pts.length * 4), rad, 6, false), mat); G.flows.add(m); mats.push([mat, op]); };
+      const hyd = f.loop === 'Hydrogen'; mkT(.09, hyd ? .9 : .7, false); mkT(.32, hyd ? .16 : .08, true);
+      const len = curve.getLength(), n = Math.max(3, Math.round(len / 7));
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      const pm = new T.PointsMaterial({color: c, size: 9, map: dotT, transparent: true, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: false});
+      const pts3 = new T.Points(geo, pm); G.flows.add(pts3); mats.push([pm, 1]);
+      flowObj.push({f, curve, geo, n, mats, speed: 6 / Math.max(len, 6), t: Math.random()});
+    });
+  });
+  addEventListener('resize', size); size(); home(true);
+  controls.addEventListener('start', stopTour);
+  let down = null;
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) pick(e); down = null; });
+  msg.remove();
+  requestAnimationFrame(frame);
+}
+const off = {x: 0, y: 0, tx: 0, ty: 0};
+function overlays() {
+  const st = $('#stage').getBoundingClientRect(), out = [];
+  for (const id of ['#brain', '#card', '#stamp', '#zoom']) { const el = $(id); if (!el || el.hidden || !el.offsetParent) continue; const r = el.getBoundingClientRect(); if (!r.width) continue; out.push([r.left - st.left, r.top - st.top, r.right - st.left, r.bottom - st.top, id]); }
+  return out;
+}
+function retarget() {
+  const ov = overlays(); let tx = 0, ty = 0;
+  const b = ov.find(o => o[4] === '#brain'), c = ov.find(o => o[4] === '#card');
+  if (b) ty = -b[3] / 2;
+  if (c && W >= 900) tx = (c[2] - c[0] + 14) / 2;
+  if (c && W < 900) ty += (H - c[1]) / 2;
+  off.tx = tx; off.ty = ty;
+}
+function size() {
+  const st = $('#stage'); W = st.clientWidth; H = st.clientHeight;
+  renderer.setSize(W, H, false); camera.aspect = W / H; retarget(); off.x = off.tx; off.y = off.ty; camera.setViewOffset(W, H, off.x, off.y, W, H);
+}
+const aspectK = () => W / H < .9 ? 1.65 : W / H < 1.35 ? 1.2 : 1;
+function home(now) { if (W / H < .9) fly(-95.25, 29.75, 74, now, .78, -.15); else fly(-95.40, 29.76, 118, now, .98, -.32); }
+let anim = null;
+function fly(lon, lat, dist, now, phi, theta) {
+  const tgt = P(lon, lat), off = camera.position.clone().sub(controls.target);
+  const sp = new T.Spherical().setFromVector3(off.lengthSq() ? off : new T.Vector3(0, 1, 1));
+  sp.radius = dist * aspectK(); sp.phi = phi ?? Math.min(Math.max(sp.phi, .6), 1.05); if (theta !== undefined) sp.theta = theta;
+  const endPos = tgt.clone().add(new T.Vector3().setFromSpherical(sp));
+  if (now || RM) { controls.target.copy(tgt); camera.position.copy(endPos); controls.update(); return; }
+  anim = {t0: performance.now(), d: 1200, a: [controls.target.clone(), camera.position.clone()], b: [tgt, endPos]};
+}
+function pick(e) {
+  const r = $('#gl').getBoundingClientRect();
+  ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = ray.intersectObjects(hits, false).find(h => state.layers[byId[h.object.userData.id].layer]);
+  if (hit) { stopTour(); select(hit.object.userData.id); }
+}
+
+/* ---------- focus / filters ---------- */
+let focus = null, focusFlows = null;
+function apply() {
+  const inLoop = s => !state.loop || s.loopset.includes(state.loop);
+  sites.forEach(s => {
+    const o = siteObj[s.site_id]; if (!o) return;
+    const on = (focus ? focus.includes(s.site_id) : inLoop(s)) || s.site_id === state.sel;
+    o.mats.forEach(([m, b]) => { m.opacity = b * (on ? 1 : .16); });
+    o.lab.dim = !on; o.lab.hl = s.site_id === state.sel || (focus && focus.includes(s.site_id));
+  });
+  flowObj.forEach(o => {
+    const on = focusFlows ? focusFlows.includes(o.f.flow_id) : !state.loop || (FL[o.f.loop] || []).includes(state.loop);
+    o.mats.forEach(([m, b]) => { m.opacity = b * (on ? 1 : (focusFlows ? .05 : .12)); }); o.on = on;
+  });
+  Object.keys(LC).forEach(k => { G[k].visible = state.layers[k]; });
+  G.flows.visible = state.flows; G.sheds.visible = state.sheds;
+  renderLoops();
+}
+function select(id) {
+  state.sel = id; if (id) showCard(byId[id]); apply();
+}
+
+/* ---------- Brain ---------- */
+let si = 0, step = -1, tourOn = false, tourTimer = 0;
+function showScen() {
+  const s = scen[si]; $('#bq').textContent = s.q; $('#bt').textContent = s.teaser;
+}
+function showStep() {
+  const s = scen[si], st = s.steps[step];
+  $('#bsteps').hidden = false; card.hidden = true;
+  $('#bbig').textContent = st.big; $('#bsub').textContent = st.sub; $('#btext').textContent = st.t;
+  $('#bdots').innerHTML = s.steps.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('');
+  focus = st.focus; focusFlows = st.flows; state.sel = null; apply();
+  fly(st.cam[0], st.cam[1], st.cam[2]); requestAnimationFrame(retarget);
+  $('#bplay').textContent = '■'; $('#bplay').setAttribute('aria-label', 'End walkthrough');
+}
+function closeSteps() {
+  step = -1; $('#bsteps').hidden = true; focus = focusFlows = null; apply(); if (renderer) requestAnimationFrame(retarget);
+  $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Walk through this scenario');
+}
+function go(d) {
+  const n = scen[si].steps.length; step += d;
+  if (step >= n) { if (tourOn) { si = (si + 1) % scen.length; step = 0; showScen(); } else step = n - 1; }
+  if (step < 0) step = 0; showStep();
+}
+function startTour() { tourOn = true; $('#tour').classList.add('on'); $('#tour').textContent = '■ Stop tour'; if (step < 0) { step = -1; go(1); } tick(); }
+function tick() { clearTimeout(tourTimer); if (tourOn) tourTimer = setTimeout(() => { go(1); tick(); }, 6500); }
+function stopTour() { if (!tourOn) return; tourOn = false; clearTimeout(tourTimer); $('#tour').classList.remove('on'); $('#tour').textContent = '▶ Play tour'; }
+
+/* ---------- frame ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.d), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    controls.target.lerpVectors(anim.a[0], anim.b[0], e); camera.position.lerpVectors(anim.a[1], anim.b[1], e); if (k >= 1) anim = null;
+  }
+  if (Math.abs(off.x - off.tx) + Math.abs(off.y - off.ty) > .5) { const k = RM ? 1 : .12; off.x += (off.tx - off.x) * k; off.y += (off.ty - off.y) * k; camera.setViewOffset(W, H, off.x, off.y, W, H); }
+  controls.update();
+  if (!RM) {
+    flowObj.forEach(o => {
+      o.t = (o.t + dt * o.speed) % 1; const a = o.geo.attributes.position.array;
+      for (let i = 0; i < o.n; i++) { const p = o.curve.getPointAt((o.t + i / o.n) % 1); a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; }
+      o.geo.attributes.position.needsUpdate = true;
+    });
+    const pulse = 1 + .18 * Math.sin(now / 520);
+    Object.values(siteObj).forEach(o => { if (o.anchor) o.halo.scale.set(o.hs * pulse, o.hs * pulse, 1); });
+  } else if (!frame.once) {
+    frame.once = true; flowObj.forEach(o => { const a = o.geo.attributes.position.array; for (let i = 0; i < o.n; i++) { const p = o.curve.getPointAt(i / o.n); a.set([p.x, p.y, p.z], i * 3); } o.geo.attributes.position.needsUpdate = true; });
+  }
+  renderer.render(scene, camera);
+  placeLabels();
+  requestAnimationFrame(frame);
+}
+const v3 = new (window.THREE ? T.Vector3 : Object)();
+function placeLabels() {
+  const placed = overlays().map(o => o.slice(0, 4)), order = labels.slice().sort((a, b) => (b.hl ? 500 : 0) + b.pri - ((a.hl ? 500 : 0) + a.pri));
+  for (const o of order) {
+    const vis = o.grp === 'places' ? state.places : o.grp === 'sheds' ? state.sheds : state.layers[o.grp];
+    if (!vis) { o.el.style.display = 'none'; continue; }
+    v3.copy(o.pos).project(camera);
+    const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H;
+    if (v3.z > 1 || x < -40 || x > W + 40 || y < -20 || y > H + 20) { o.el.style.display = 'none'; continue; }
+    if (!o.w) { o.el.style.display = 'flex'; o.w = o.el.offsetWidth; o.h = o.el.offsetHeight; }
+    const bx = x - o.w / 2, by = y - o.h - 4, box = [bx - 3, by - 2, bx + o.w + 3, by + o.h + 2];
+    const clash = placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+    if (clash && !o.hl) { o.el.style.display = 'none'; continue; }
+    placed.push(box); o.el.style.display = 'flex'; o.el.style.transform = `translate3d(${bx.toFixed(1)}px,${by.toFixed(1)}px,0)`;
+    o.el.classList.toggle('dim', !!o.dim && !o.hl); o.el.classList.toggle('hl', !!o.hl);
+  }
+}
+
+/* ---------- events ---------- */
+$('#loops').addEventListener('click', e => {
+  const sq = e.target.closest('.sq span'); if (sq) { e.stopPropagation(); stopTour(); select(sq.dataset.id); const s = byId[sq.dataset.id]; fly(s.lon, s.lat, 30); return; }
+  const b = e.target.closest('.lp'); if (!b) return; stopTour(); closeSteps();
+  state.loop = state.loop === b.dataset.loop ? null : b.dataset.loop; apply();
+});
+$('#layers').addEventListener('change', e => { const k = e.target.dataset.k; if (k in state.layers) state.layers[k] = e.target.checked; else state[k] = e.target.checked; apply(); });
+$('#list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; stopTour(); closeSteps(); select(b.dataset.id); const s = byId[b.dataset.id]; fly(s.lon, s.lat, 30); if (innerWidth < 900) $('#stage').scrollIntoView({behavior: RM ? 'auto' : 'smooth'}); });
+$('#q').addEventListener('input', renderList);
+for (const t of ['loops', 'layers', 'sites']) $('#tab-' + t).addEventListener('click', () => tab(t));
+$('#allLoops').addEventListener('click', () => { state.loop = null; closeSteps(); apply(); });
+$('#resetView').addEventListener('click', () => { stopTour(); home(); });
+$('#tour').addEventListener('click', () => tourOn ? stopTour() : startTour());
+$('#bplay').addEventListener('click', () => { stopTour(); if (step >= 0) closeSteps(); else { step = -1; go(1); } });
+$('#bprev').addEventListener('click', () => { stopTour(); si = (si - 1 + scen.length) % scen.length; showScen(); if (step >= 0) { step = 0; showStep(); } });
+$('#bnext').addEventListener('click', () => { stopTour(); si = (si + 1) % scen.length; showScen(); if (step >= 0) { step = 0; showStep(); } });
+$('#sprev').addEventListener('click', () => { stopTour(); go(-1); });
+$('#snext').addEventListener('click', () => { stopTour(); go(1); });
+$('#sclose').addEventListener('click', () => { stopTour(); closeSteps(); });
+const zoomBy = k => { stopTour(); const off = camera.position.clone().sub(controls.target).multiplyScalar(k); if (off.length() > 2 && off.length() < 320) camera.position.copy(controls.target).add(off); };
+$('#zin').addEventListener('click', () => zoomBy(.7));
+$('#zout').addEventListener('click', () => zoomBy(1.4));
+$('#zfit').addEventListener('click', () => { stopTour(); home(); });
+
+load().then(() => {
+  renderLoops(); renderLayers(); renderList(); showScen();
+  if (!T) return;
+  try { build(); state.sel = 'FZ-01'; apply(); }
+  catch (err) { msg.textContent = 'The 3D view needs WebGL, which this browser has turned off. The panel still lists every site.'; console.error(err); }
+}).catch(err => { msg.textContent = 'The atlas data did not load. Reload the page to try again.'; console.error(err); });
+}
+</script>
+</body>
+</html>
